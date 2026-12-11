@@ -40,6 +40,7 @@
   .tab[aria-selected="true"].mat{background:var(--mat-d);color:var(--mat-l);border-color:var(--mat-d)}
   .tab[aria-selected="true"].soc{background:var(--soc-d);color:var(--soc-l);border-color:var(--soc-d)}
   .tab[aria-selected="true"].sci{background:var(--sci-d);color:var(--sci-l);border-color:var(--sci-d)}
+  .tab[aria-selected="true"].tam{background:linear-gradient(90deg,var(--soc-d),var(--sci-d));color:#fff;border-color:var(--sci-d)}
   .tab[aria-selected="true"].mode{background:var(--res-h);color:#fff;border-color:var(--res-h)}
 
   /* 검색 */
@@ -70,6 +71,7 @@
   @media (min-width:768px){
     .mpick,.mpick.off,.mgrid,.mhint{display:none}
     .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .grid.four{grid-template-columns:repeat(4,1fr);gap:12px}
   }
   .card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   table{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
@@ -107,8 +109,7 @@
   <div class="tabs area" role="tablist" aria-label="영역">
     <button class="tab kor" role="tab" aria-selected="true" data-a="kor">국어</button>
     <button class="tab mat" role="tab" aria-selected="false" data-a="mat">수학</button>
-    <button class="tab soc" role="tab" aria-selected="false" data-a="soc">사회탐구</button>
-    <button class="tab sci" role="tab" aria-selected="false" data-a="sci">과학탐구</button>
+    <button class="tab tam" role="tab" aria-selected="false" data-a="tam">탐구</button>
   </div>
 
   <section aria-labelledby="s-search">
@@ -143,11 +144,10 @@ const K = [{"g":"kor","n":"화법과 작문","rows":[[76,24,134,99,1],[76,22,132
 const S = [...K, ...T];
 const CUTS = {"화법과 작문":[[134,99,100,100],[130,96,95,96],[125,89,89,91],[118,78,81,83],[108,60,69,73],[95,39,55,59],[83,23,43,46],[72,11,32,33],[63,4,22,22],[42,0,0,0]],"언어와 매체":[[139,100,100,100],[130,96,90,91],[125,89,85,85],[118,78,78,78],[108,60,67,67],[95,39,54,54],[83,23,41,41],[72,11,29,30],[63,4,20,21],[42,0,0,0]],"확률과 통계":[[138,100,100,100],[127,95,87,88],[123,89,81,82],[118,78,76,77],[112,62,67,69],[96,40,47,49],[78,23,24,25],[72,11,16,18],[67,4,10,11],[59,0,0,0]],"미적분":[[139,100,100,100],[127,95,84,85],[123,89,77,80],[118,78,72,74],[112,62,65,66],[96,40,45,45],[78,23,20,21],[72,11,11,12],[67,4,5,6],[59,0,0,0]],"기하":[[137,100,100,100],[127,95,87,88],[123,89,82,83],[118,78,76,76],[112,62,68,68],[96,40,48,48],[78,23,24,24],[72,11,17,17],[67,4,10,10],[59,0,0,0]]};
 const byName = Object.fromEntries(S.map(s => [s.n, s]));
-const of = g => S.filter(s => s.g === g);
+const of = g => g === 'tam' ? S.filter(s => s.g === 'soc' || s.g === 'sci') : S.filter(s => s.g === g);
 const isKM = g => g === 'kor' || g === 'mat';
 const uniq = a => [...new Set(a)].sort((x, y) => y - x);
 const rng = (lo, hi) => lo === hi ? lo : `${lo}~${hi}`;
-const LABEL = {kor: '국어', mat: '수학', soc: '사회탐구', sci: '과학탐구'};
 let area = 'kor', mode = 'raw';
 
 // ---- 등급컷 표
@@ -176,30 +176,35 @@ const p1 = document.getElementById('pick1'), p2 = document.getElementById('pick2
 function drawCuts(){
   const list = of(area);
   document.getElementById('s-cut').textContent = isKM(area) ? '선택과목별 등급컷' : '과목별 등급컷';
-  document.getElementById('g-pc').innerHTML = list.map(card).join('');
+  const pc = document.getElementById('g-pc');
+  pc.innerHTML = list.map(card).join('');
+  pc.classList.toggle('four', area === 'tam');
   document.getElementById('note').classList.toggle('off', !isKM(area));
   const many = list.length > 3;            // 탐구는 휴대폰에서 2과목 골라 보기
   document.getElementById('mpick').classList.toggle('off', !many);
   document.getElementById('mhint').classList.toggle('off', !many);
   if (many){
-    const o = list.map(s => `<option>${s.n}</option>`).join('');
-    p1.innerHTML = o; p2.innerHTML = o; p1.value = list[0].n; p2.value = list[1].n;
+    p1.dataset.v = p1.dataset.v || '생활과 윤리'; p2.dataset.v = p2.dataset.v || '물리학Ⅰ';
     drawM();
   } else document.getElementById('g-m').innerHTML = list.map(card).join('');
 }
-function drawM(){ document.getElementById('g-m').innerHTML = card(byName[p1.value]) + card(byName[p2.value]); }
-p1.addEventListener('change', drawM); p2.addEventListener('change', drawM);
+function drawM(){                         // 한 칸에서 고른 과목은 다른 칸 목록에서 빠짐
+  p1.innerHTML = tamOpts(p2.dataset.v); p1.value = p1.dataset.v;
+  p2.innerHTML = tamOpts(p1.dataset.v); p2.value = p2.dataset.v;
+  document.getElementById('g-m').innerHTML = card(byName[p1.dataset.v]) + card(byName[p2.dataset.v]);
+}
+p1.addEventListener('change', () => { p1.dataset.v = p1.value; drawM(); });
+p2.addEventListener('change', () => { p2.dataset.v = p2.value; drawM(); });
 
 // ---- 검색
 const DEF = {
   kor: [{subj: '화법과 작문', c: 70, s: 20, std: 130}],
   mat: [{subj: '미적분', c: 64, s: 22, std: 127}],
-  soc: [{subj: '생활과 윤리', raw: 45, std: 63}, {subj: '사회·문화', raw: 45, std: 64}],
-  sci: [{subj: '물리학Ⅰ', raw: 45, std: 65}, {subj: '화학Ⅰ', raw: 45, std: 67}],
+  tam: [{subj: '생활과 윤리', raw: 45, std: 63}, {subj: '물리학Ⅰ', raw: 45, std: 65}],
 };
 const state = JSON.parse(JSON.stringify(DEF));
-const tamguOpts = '<optgroup label="사회탐구">' + of('soc').map(s => `<option>${s.n}</option>`).join('') +
-  '</optgroup><optgroup label="과학탐구">' + of('sci').map(s => `<option>${s.n}</option>`).join('') + '</optgroup>';
+const tamOpts = ex => ['soc', 'sci'].map(g => `<optgroup label="${g === 'soc' ? '사회탐구' : '과학탐구'}">` +
+  of(g).filter(s => s.n !== ex).map(s => `<option>${s.n}</option>`).join('') + '</optgroup>').join('');
 const cells = (k, v) => k.map(x => `<div class="k">${x}</div>`).join('') + v.map(x => `<div class="v">${x}</div>`).join('');
 const sel = (id, lab) => `<div><span class="flab">${lab}</span><select id="${id}" aria-label="${lab}"></select></div>`;
 function drawSearch(){
@@ -214,13 +219,13 @@ function drawSearch(){
       : `<div class="srow">${sel(p+'subj','선택과목')}${sel(p+'std','표준점수')}</div>`) + `<div class="result" id="${p}res"></div>`;
     return `<div class="srow"><select id="${p}subj" aria-label="과목 ${i+1}"></select><select id="${p}${mode}" aria-label="점수 ${i+1}"></select></div><div class="result" id="${p}res"></div>`;
   }).join('');
-  state[area].forEach((st, i) => setup(st, 'q' + i));
+  state[area].forEach((st, i) => setup(st, 'q' + i, state[area][1 - i]));
 }
-function setup(st, p){
+function setup(st, p, other){
   const ss = document.getElementById(p + 'subj');
-  ss.innerHTML = isKM(area) ? of(area).map(s => `<option>${s.n}</option>`).join('') : tamguOpts;
+  ss.innerHTML = isKM(area) ? of(area).map(s => `<option>${s.n}</option>`).join('') : tamOpts(other && other.subj);
   ss.value = st.subj;
-  ss.onchange = () => { st.subj = ss.value; fill(); };
+  ss.onchange = () => { st.subj = ss.value; if (isKM(area)) fill(); else drawSearch(); };
   function setOpts(key, vals){
     const el = document.getElementById(p + key);
     el.innerHTML = vals.map(v => `<option value="${v}">${v}점</option>`).join('');
@@ -269,7 +274,7 @@ document.querySelectorAll('.tab[data-m]').forEach(b => b.addEventListener('click
 }));
 const h = location.hash.slice(1).split(',');
 if (h.includes('std')){ mode = 'std'; document.querySelectorAll('.tab[data-m]').forEach(x => x.setAttribute('aria-selected', x.dataset.m === 'std')); }
-setArea(['kor','mat','soc','sci'].find(a => h.includes(a)) || 'kor');
+setArea(h.includes('mat') ? 'mat' : (h.includes('tam') || h.includes('soc') || h.includes('sci')) ? 'tam' : 'kor');
 </script>
 </body>
 </html>
