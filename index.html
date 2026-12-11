@@ -34,6 +34,9 @@
   .result .v{background:#fbf3fa;color:#4a1043;font-size:22px;font-weight:700}
   .stitle{font-size:13px;color:var(--sub);margin:0 0 6px}
 
+  .pick{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin-top:12px;padding:14px;border-radius:14px;background:#fff;border:2px solid var(--res-h);color:var(--ink);text-decoration:none;font-size:14px;text-align:center}
+  .pick strong{background:var(--res-h);color:#fff;padding:8px 14px;border-radius:999px;font-size:15px}
+  .pick:hover strong{filter:brightness(1.15)}
   /* 등급컷: 휴대폰은 2과목 선택, PC는 전 과목 3개씩 */
   .mpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
   .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -86,6 +89,9 @@
       <div class="srow"><select id="subj2" aria-label="과목 2"></select><select id="raw2" aria-label="점수 2"></select></div>
       <div class="result" id="res2"></div>
     </div>
+    <a class="pick" href="https://www.abc.co.kr/" target="_blank" rel="noopener">
+      <span>대학별 환산 누적 백분위 기준 지원 가능 판단은</span><strong>정시Pick 바로 가기 →</strong>
+    </a>
   </section>
 
   <section aria-labelledby="s-cut">
